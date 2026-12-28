@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "tollgate402",
+      "front_man": "tollgate_concierge",
+      "aliases": [
+        "tollgate402",
+        "tollgate_concierge"
+      ],
+      "url": "tollgate402"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "networks": [
+    {
+      "name": "tollgate402"
+    }
+  ],
+  "actions": {
+    "version": 1,
+    "module": "./bridge-actions.js"
+  }
+}

@@ -1,0 +1,86 @@
+{
+  "brand": "Tollgate402 Assistant",
+  "networks": [
+    {
+      "name": "tollgate402",
+      "front_man": "tollgate_concierge",
+      "hocon": "./tollgate402.network.json",
+      "description": "Inspect x402 payment challenges, verify Base Mainnet USDC receipts, configure spend guardrails, and generate human-approved EIP-3009 payment intents.",
+      "tags": [
+        "agentified-website",
+        "x402",
+        "payments",
+        "base-usdc",
+        "commerce"
+      ],
+      "sample_queries": [
+        "What x402 agent services are in the catalog and how much does each cost in Base USDC?",
+        "Stage one call to Base USDC Receipt Verify and one call to Weather Forecast Brief in my payment plan.",
+        "Inspect the canonical x402 v2 PAYMENT-REQUIRED header for grid-scarcity-pulse.",
+        "Raise my session cap to $0.50 USDC with a $0.05 per-call cap, then issue an EIP-3009 payment intent labeled 'Morning checks'.",
+        "Can you sign and broadcast a live Base USDC transfer using my private key?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Local two-agent network and page-local actions only; read-only actions are shared with external callers via bridge/action-bridge.html."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "tollgate402",
+    "front_man": "tollgate_concierge",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#1d4ed8"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "tollgate402",
+        "front_man": "tollgate_concierge",
+        "aliases": [
+          "tollgate402",
+          "tollgate_concierge"
+        ],
+        "url": "tollgate402"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_workbench_state",
+      "inspect_x402_challenge",
+      "verify_base_usdc_receipt",
+      "update_spend_policy",
+      "stage_service",
+      "set_plan_quantities",
+      "approve_payment_plan"
+    ]
+  }
+}

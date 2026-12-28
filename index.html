@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tollgate402 — Open Agentic x402 Commerce &amp; Receipt Workbench</title>
+  <meta name="description" content="Browser-native Open Agentic Website for HTTP 402 (x402) agent micropayment inspection, Base USDC receipt verification, spend guardrails, and human-approved EIP-3009 payment intents.">
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="agent-manifest" href="./agent-manifest.json">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+  <script type="module" src="./site.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">402</span>
+        <div>
+          <h1>Tollgate402</h1>
+          <p class="brand-sub">Open Agentic x402 Commerce &amp; Receipt Workbench</p>
+        </div>
+      </div>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="#catalog">Catalog &amp; Plan</a>
+        <a href="#inspector">402 Inspector</a>
+        <a href="#verifier">Base USDC Verifier</a>
+        <a href="#assistant">Agent Assistant</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero" aria-labelledby="hero-heading">
+      <div class="hero-copy">
+        <p class="eyebrow">Open Agentic Web MVP Profile 0.3 &bull; HTTP 402 (x402 v2) &bull; Base USDC</p>
+        <h2 id="hero-heading">Let web agents inspect prices, enforce spend caps, and verify Base USDC receipts — with you in control.</h2>
+        <p id="site-overview">
+          Tollgate402 is a 100% static, browser-native Open Agentic Website. Inspect any x402 v1/v2
+          <code>PAYMENT-REQUIRED</code> challenge, verify real Base Mainnet USDC receipts over read-only public JSON-RPC,
+          stage multi-service agent workflows under strict USDC guardrails, and generate unsigned EIP-3009
+          <code>TransferWithAuthorization</code> payment intents after explicit confirmation.
+        </p>
+        <div class="hero-badges">
+          <span class="badge">Zero Backend Required</span>
+          <span class="badge">Zero Private Keys</span>
+          <span class="badge">Cross-Site Agent Bridge</span>
+          <span class="badge">MIT Licensed</span>
+        </div>
+      </div>
+      <div class="hero-facts" aria-label="Workbench facts">
+        <dl>
+          <dt>Settlement Asset</dt>
+          <dd id="fact-asset">Base Mainnet USDC (eip155:8453, 0x8335…2913)</dd>
+          <dt>Payment Custody</dt>
+          <dd id="fact-custody">Non-custodial: generates unsigned EIP-712 typed data only; no funds are moved here.</dd>
+          <dt>Cross-Site Bridge</dt>
+          <dd id="fact-bridge">Other agentic sites can query our catalog, 402 validator, and Base receipt verifier.</dd>
+          <dt>Reusable Library</dt>
+          <dd id="fact-library">Zero-dependency <code>lib/x402-core.js</code> + CLI <code>tools/x402-lint.mjs</code>.</dd>
+        </dl>
+      </div>
+    </section>
+
+    <section id="catalog" class="section" aria-labelledby="catalog-heading">
+      <div class="section-head">
+        <h2 id="catalog-heading">x402 Agent Service Catalog &amp; Spend Guardrails</h2>
+        <p>Stage paid agent API calls into a versioned payment plan, or load any service's canonical x402 v2 header into the inspector.</p>
+      </div>
+
+      <div class="catalog-layout">
+        <div class="catalog-grid" id="catalog-grid" aria-live="polite"></div>
+
+        <aside class="plan-panel" aria-labelledby="plan-heading">
+          <div class="panel-header">
+            <h3 id="plan-heading">Payment Plan &amp; Guardrails</h3>
+            <span class="pill" id="plan-version-badge">Plan v0</span>
+          </div>
+
+          <form id="policy-form" class="policy-grid" novalidate>
+            <label>
+              Per-call cap (USDC)
+              <input type="number" id="policy-per-call" step="0.005" min="0.001" max="10" value="0.0500">
+            </label>
+            <label>
+              Session cap (USDC)
+              <input type="number" id="policy-session" step="0.01" min="0.005" max="100" value="0.2500">
+            </label>
+            <button type="submit" class="btn btn-secondary">Update Caps</button>
+          </form>
+          <p id="policy-feedback" class="feedback" role="status" aria-live="polite"></p>
+
+          <div class="budget-meter">
+            <div class="budget-row">
+              <span>Approved spend: <strong id="budget-spent">$0.0000 USDC</strong></span>
+              <span>Remaining: <strong id="budget-remaining">$0.2500 USDC</strong></span>
+            </div>
+            <div class="meter-track" aria-hidden="true">
+              <div class="meter-fill" id="budget-meter-fill" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div id="plan-items" class="plan-items" aria-live="polite"></div>
+
+          <div class="plan-summary">
+            <span>Staged total</span>
+            <strong id="plan-total">$0.0000 USDC</strong>
+          </div>
+          <p id="plan-policy-status" class="policy-status" role="status"></p>
+
+          <form id="approve-form" class="approve-form" novalidate>
+            <label>
+              Plan label / memo
+              <input type="text" id="plan-label" maxlength="80" placeholder="e.g. Morning market &amp; compliance check" required>
+            </label>
+            <label>
+              Payer EVM address (optional, kept private from AI)
+              <input type="text" id="payer-address" maxlength="42" placeholder="0x... (optional)">
+            </label>
+            <div class="approve-actions">
+              <button type="submit" class="btn btn-primary" id="approve-plan-btn">Generate EIP-3009 Intent</button>
+              <button type="button" class="btn btn-ghost" id="clear-plan-btn">Clear Plan</button>
+            </div>
+          </form>
+          <p id="approve-feedback" class="feedback" role="status" aria-live="polite"></p>
+        </aside>
+      </div>
+
+      <div class="ledger-card" aria-labelledby="ledger-heading">
+        <div class="panel-header">
+          <h3 id="ledger-heading">Approved EIP-3009 Payment Intents Ledger</h3>
+          <span class="muted">Unsigned EIP-712 typed data ready for external wallet signing</span>
+        </div>
+        <div id="intent-ledger" class="intent-ledger" aria-live="polite">
+          <p class="empty-state">No payment intents issued yet. Stage services above and approve a plan to generate an unsigned EIP-3009 authorization payload.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="inspector" class="section" aria-labelledby="inspector-heading">
+      <div class="section-head">
+        <h2 id="inspector-heading">Live x402 Challenge Inspector</h2>
+        <p>Decode and validate any x402 v1/v2 <code>PAYMENT-REQUIRED</code> base64 header or JSON body, or probe a CORS-enabled public HTTPS x402 endpoint.</p>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <form id="inspect-form" novalidate>
+            <label for="challenge-input">Base64 <code>PAYMENT-REQUIRED</code> header or x402 JSON</label>
+            <textarea id="challenge-input" rows="6" placeholder='Paste base64 header or {"x402Version":2,"accepts":[...]}'></textarea>
+            <div class="row-actions">
+              <button type="submit" class="btn btn-primary">Validate Challenge</button>
+              <button type="button" class="btn btn-secondary" id="load-sample-header-btn">Load Sample v2 Header</button>
+            </div>
+          </form>
+
+          <hr class="divider">
+
+          <form id="probe-form" novalidate>
+            <label for="probe-url">Or probe a live public HTTPS x402 URL (read-only GET)</label>
+            <div class="inline-form">
+              <input type="url" id="probe-url" placeholder="https://example.com/x402/resource">
+              <button type="submit" class="btn btn-secondary">Probe 402</button>
+            </div>
+          </form>
+          <p id="inspect-feedback" class="feedback" role="status" aria-live="polite"></p>
+        </div>
+
+        <div class="card">
+          <h3>Validation Report</h3>
+          <div id="inspect-result" class="result-box" aria-live="polite">
+            <p class="empty-state">Load a sample header or paste an x402 challenge to see structured validation, Base USDC contract verification, and decoded pricing.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="verifier" class="section" aria-labelledby="verifier-heading">
+      <div class="section-head">
+        <h2 id="verifier-heading">On-Chain Base Mainnet USDC Receipt Verifier</h2>
+        <p>Verify real ERC-20 USDC settlement directly from your browser using read-only public Base Mainnet JSON-RPC (<code>https://mainnet.base.org</code>). Zero API keys or wallets required.</p>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <form id="receipt-form" novalidate>
+            <label for="receipt-hash">Base Mainnet Transaction Hash (<code>0x...</code>)</label>
+            <input type="text" id="receipt-hash" maxlength="66" placeholder="0x + 64 hex characters" required>
+            <div class="policy-grid">
+              <label>
+                Expected recipient <code>payTo</code> (optional)
+                <input type="text" id="receipt-payto" maxlength="42" placeholder="0x...">
+              </label>
+              <label>
+                Minimum atomic USDC (optional, 6 dec)
+                <input type="text" id="receipt-min-atomic" maxlength="20" placeholder="e.g. 5000 ($0.005)">
+              </label>
+            </div>
+            <div class="row-actions">
+              <button type="submit" class="btn btn-primary">Verify on Base RPC</button>
+            </div>
+          </form>
+          <p id="receipt-feedback" class="feedback" role="status" aria-live="polite"></p>
+        </div>
+
+        <div class="card">
+          <h3>Chain Evidence</h3>
+          <div id="receipt-result" class="result-box" aria-live="polite">
+            <p class="empty-state">Enter any Base Mainnet transaction hash to inspect execution status, block confirmations, and canonical USDC Transfer logs.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="assistant" class="assistant section" aria-labelledby="assistant-heading">
+      <div class="section-head">
+        <h2 id="assistant-heading">Ask Tollgate402</h2>
+        <p>Run the two-agent Open Agentic Web network (<code>tollgate_concierge</code> &rarr; <code>payment_auditor</code>) right in your browser to inspect x402 challenges, configure spend caps, verify Base USDC receipts, and stage human-approved EIP-3009 payment intents.</p>
+      </div>
+      <p class="assistant-note">Your messages and the page data the assistant reads go to the LLM provider you choose in <strong>AI model settings</strong> below (BYOK — this static site never sees your API key or pays for your calls). You always confirm any payment intent before it is issued.</p>
+      <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use every workbench tool above directly.</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>Tollgate402</strong> &mdash; Built for the Open Agentic Web Challenge (MIT License).
+        <span class="muted">Non-custodial workbench: generates unsigned EIP-3009 typed data only and never moves funds or stores private keys.</span>
+      </div>
+      <div class="footer-links">
+        <a href="./agent-manifest.json">agent-manifest.json</a>
+        <a href="./tollgate402.network.json">tollgate402.network.json</a>
+        <a href="./links.json">links.json</a>
+        <a href="./lib/x402-core.js">lib/x402-core.js</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
