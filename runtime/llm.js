@@ -113,7 +113,8 @@ function tollgateMockCompletion(messages, called, available, request) {
     }
   }
 
-  if (/\b(stage|staged|payment plan|add)\b/.test(lower) && lower.includes("weather") && lower.includes("receipt") && unused("website_set_plan_quantities")) {
+  const wantsDualStage = lower.includes("weather") && lower.includes("receipt");
+  if (/\b(stage|staged|payment plan|add)\b/.test(lower) && wantsDualStage && unused("website_set_plan_quantities")) {
     const items = new Map((state?.stagedPlan?.items || []).map((item) => [item.id, item.quantity || 1]));
     items.set("base-usdc-receipt-verify", items.get("base-usdc-receipt-verify") || 1);
     items.set("weather-forecast-brief", items.get("weather-forecast-brief") || 1);
@@ -121,7 +122,7 @@ function tollgateMockCompletion(messages, called, available, request) {
       items: [...items.entries()].map(([id, quantity]) => ({ id, quantity })),
     });
   }
-  if (/\b(stage|staged|payment plan|add)\b/.test(lower) && unused("website_stage_service")) {
+  if (/\b(stage|staged|payment plan|add)\b/.test(lower) && !wantsDualStage && unused("website_stage_service")) {
     const serviceId = lower.includes("weather")
       ? "weather-forecast-brief"
       : lower.includes("grid") || lower.includes("scarcity")

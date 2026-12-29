@@ -57,6 +57,25 @@ test("browser mock stages receipt and weather services together", () => {
   });
 });
 
+test("browser mock does not double-stage weather after a dual-service plan write", () => {
+  const question = "Stage one call to Base USDC Receipt Verify and one call to Weather Forecast Brief in my payment plan.";
+  const write = {
+    role: "tool",
+    name: "website_set_plan_quantities",
+    content: JSON.stringify({
+      status: "succeeded",
+      result: {
+        ok: true,
+        stagedPlan: { totalLabel: "$0.0150 USDC" },
+        policy: { maxPerCallLabel: "$0.0500 USDC", maxSessionLabel: "$0.2500 USDC" },
+      },
+    }),
+  };
+  const result = browserMockCompletion([{ role: "user", content: question }, stateMessage(), write], frontTools);
+  assert.equal(result.toolCalls.length, 0);
+  assert.match(result.content, /staged plan now totals \$0\.0150/);
+});
+
 test("browser mock parses session and per-call dollar caps without eating EIP-3009 digits", () => {
   const question = "Raise my session cap to $0.50 USDC with a $0.05 per-call cap, then issue an EIP-3009 payment intent labeled Morning checks.";
   const result = browserMockCompletion([{ role: "user", content: question }, stateMessage()], frontTools);
