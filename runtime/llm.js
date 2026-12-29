@@ -13,12 +13,163 @@ export function isMockResponse(configuredMock, routeKind, model) {
   return !!configuredMock || routeKind === "mock" || /neuro-san-mock/.test(model || "");
 }
 
+function mockToolCall(fn, args) {
+  return {
+    content: "",
+    toolCalls: [{
+      id: `call_${fn.name}`,
+      type: "function",
+      function: { name: fn.name, arguments: JSON.stringify(args) },
+    }],
+    finishReason: "tool_calls",
+    usage: null,
+    model: "neuro-san-mock-browser",
+  };
+}
+
+function mockToolData(messages, name) {
+  for (const message of [...messages].reverse()) {
+    if (message?.role !== "tool" || message.name !== name) continue;
+    try {
+      const receipt = JSON.parse(String(message.content || ""));
+      if (receipt && typeof receipt === "object") return receipt.result ?? receipt;
+    } catch {}
+  }
+  return null;
+}
+
+function mockFinal(content) {
+  return { content, toolCalls: [], finishReason: "stop", usage: null, model: "neuro-san-mock-browser" };
+}
+
+function tollgateMockCompletion(messages, called, available, request) {
+  const lower = request.toLowerCase();
+  const byName = new Map(available.map((fn) => [fn.name, fn]));
+  const unused = (name) => byName.get(name) && !called.has(name) ? byName.get(name) : null;
+  const state = mockToolData(messages, "website_get_workbench_state");
+
+  if (unused("website_get_workbench_state")) return mockToolCall(byName.get("website_get_workbench_state"), {});
+
+  if (byName.has("website_approve_payment_plan")) {
+    if (!state) return mockFinal("(mock) I could not read the current payment plan, so nothing was approved.");
+    const plan = state.stagedPlan || {};
+    if (!Array.isArray(plan.items) || !plan.items.length) {
+      return mockFinal("(mock) The staged payment plan is empty, so I did not issue an EIP-3009 intent.");
+    }
+    if (!plan.policyAllowed) {
+      const violations = (plan.policyViolations || []).join("; ") || "the active spend policy refuses it";
+      return mockFinal(`(mock) The staged plan is outside policy: ${violations}. Nothing was approved.`);
+    }
+    if (unused("website_approve_payment_plan")) {
+      const quoted = request.match(/["'`]([^"'`]{2,80})["'`]/) || request.match(/labell?ed\s+["'`]?([^"'`,.]{2,80})/i);
+      return mockToolCall(byName.get("website_approve_payment_plan"), {
+        label: quoted?.[1]?.trim() || "Demo payment plan",
+        expectedVersion: state.version,
+        expectedTotalAtomic: String(plan.totalAtomic),
+      });
+    }
+    const approval = mockToolData(messages, "website_approve_payment_plan");
+    if (approval?.ok) {
+      return mockFinal(`(mock) Payment intent ${approval.intentId || "issued"} is ready as unsigned EIP-3009 typed data. Total: ${approval.totalLabel || plan.totalLabel}. No funds moved in this page.`);
+    }
+    return mockFinal(`(mock) The payment intent was not issued${approval?.reason ? `: ${approval.reason}` : "."}`);
+  }
+
+  if (/\binspect|challenge|payment-required\b/.test(lower) && unused("website_inspect_x402_challenge")) {
+    const serviceId = lower.includes("grid") || lower.includes("scarcity")
+      ? "grid-scarcity-pulse"
+      : lower.includes("weather")
+        ? "weather-forecast-brief"
+        : lower.includes("receipt") || lower.includes("base usdc")
+          ? "base-usdc-receipt-verify"
+          : null;
+    return mockToolCall(byName.get("website_inspect_x402_challenge"), serviceId ? { serviceId } : { challenge: request });
+  }
+
+  const txHash = request.match(/0x[a-fA-F0-9]{64}/)?.[0];
+  if ((txHash || /\breceipt|verify|transaction\b/.test(lower)) && txHash && unused("website_verify_base_usdc_receipt")) {
+    return mockToolCall(byName.get("website_verify_base_usdc_receipt"), { txHash });
+  }
+
+  if (/\bcap|spend|guardrail|budget\b/.test(lower) && unused("website_update_spend_policy")) {
+    const amounts = [...request.matchAll(/\$\s*(\d+(?:\.\d+)?)/g)].map((m) => Number(m[1]));
+    let perCall;
+    let session;
+    const perCallMatch = lower.match(/per[- ]call[^$\d]*\$\s*(\d+(?:\.\d+)?)/);
+    const sessionMatch = lower.match(/session[^$\d]*\$\s*(\d+(?:\.\d+)?)/);
+    if (perCallMatch) perCall = Number(perCallMatch[1]);
+    if (sessionMatch) session = Number(sessionMatch[1]);
+    if (!perCall || !session) {
+      if (amounts.length >= 2) {
+        session ??= Math.max(...amounts);
+        perCall ??= Math.min(...amounts);
+      } else if (amounts.length === 1) {
+        perCall ??= amounts[0];
+        session ??= amounts[0];
+      }
+    }
+    if (perCall && session) {
+      return mockToolCall(byName.get("website_update_spend_policy"), { maxPerCallUsdc: perCall, maxSessionUsdc: session });
+    }
+  }
+
+  if (/\b(stage|staged|payment plan|add)\b/.test(lower) && lower.includes("weather") && lower.includes("receipt") && unused("website_set_plan_quantities")) {
+    const items = new Map((state?.stagedPlan?.items || []).map((item) => [item.id, item.quantity || 1]));
+    items.set("base-usdc-receipt-verify", items.get("base-usdc-receipt-verify") || 1);
+    items.set("weather-forecast-brief", items.get("weather-forecast-brief") || 1);
+    return mockToolCall(byName.get("website_set_plan_quantities"), {
+      items: [...items.entries()].map(([id, quantity]) => ({ id, quantity })),
+    });
+  }
+  if (/\b(stage|staged|payment plan|add)\b/.test(lower) && unused("website_stage_service")) {
+    const serviceId = lower.includes("weather")
+      ? "weather-forecast-brief"
+      : lower.includes("grid") || lower.includes("scarcity")
+        ? "grid-scarcity-pulse"
+        : "base-usdc-receipt-verify";
+    return mockToolCall(byName.get("website_stage_service"), { serviceId, quantity: 1 });
+  }
+
+  if (/\bissue|approve|eip-3009|payment intent\b/.test(lower) && unused("payment_auditor")) {
+    return mockToolCall(byName.get("payment_auditor"), { request });
+  }
+
+  const inspection = mockToolData(messages, "website_inspect_x402_challenge");
+  if (inspection) {
+    return mockFinal(inspection.ok === false
+      ? `(mock) The x402 challenge is invalid${inspection.reason ? `: ${inspection.reason}` : "."}`
+      : `(mock) The x402 challenge parses as ${inspection.version || "an x402"} payment requirement${inspection.priceLabel ? ` for ${inspection.priceLabel}` : ""}${inspection.network ? ` on ${inspection.network}` : ""}.`);
+  }
+  const receipt = mockToolData(messages, "website_verify_base_usdc_receipt");
+  if (receipt) {
+    return mockFinal(receipt.ok
+      ? `(mock) The Base USDC receipt matches: ${receipt.amountLabel || "amount verified"} to ${receipt.payTo || "the expected recipient"} with ${receipt.confirmations ?? "at least one"} confirmation(s).`
+      : `(mock) The Base USDC receipt could not be verified${receipt.reason ? `: ${receipt.reason}` : "."}`);
+  }
+  const write = mockToolData(messages, "website_update_spend_policy") || mockToolData(messages, "website_set_plan_quantities") || mockToolData(messages, "website_stage_service");
+  if (write?.ok) {
+    const writePlan = write.stagedPlan || state?.stagedPlan || {};
+    const writePolicy = write.policy || state?.policy || {};
+    return mockFinal(`(mock) Done. The staged plan now totals ${writePlan.totalLabel || "the updated amount"}; the spend policy is ${writePolicy.maxPerCallLabel || "updated"} per call and ${writePolicy.maxSessionLabel || "updated"} per session.`);
+  }
+  if (state) {
+    const catalog = Array.isArray(state.catalog) ? state.catalog : [];
+    const rows = catalog.slice(0, 4).map((s) => `- **${s.name}** — ${s.priceLabel || s.amountAtomic || "priced in USDC"}`).join("\n");
+    return mockFinal(`(mock) Tollgate402 currently exposes ${catalog.length} x402 services. Spend caps are ${state.policy?.maxPerCallLabel} per call and ${state.policy?.maxSessionLabel} per session; the staged plan totals ${state.stagedPlan?.totalLabel}.\n${rows}`);
+  }
+  return null;
+}
+
 export function browserMockCompletion(messages = [], tools = []) {
   const called = new Set(messages.filter((m) => m?.role === "tool" && m.name).map((m) => m.name));
   const available = (tools || []).map((tool) => tool?.function).filter((fn) => fn?.name);
-  const next = available.find((fn) => !called.has(fn.name));
   const lastUser = [...messages].reverse().find((m) => m?.role === "user");
   const request = typeof lastUser?.content === "string" ? lastUser.content : JSON.stringify(lastUser?.content || "");
+  if (available.some((fn) => fn.name === "website_get_workbench_state")) {
+    const tollgate = tollgateMockCompletion(messages, called, available, request);
+    if (tollgate) return tollgate;
+  }
+  const next = available.find((fn) => !called.has(fn.name));
   if (next) {
     const args = {};
     const schema = next.parameters || {};
@@ -26,23 +177,13 @@ export function browserMockCompletion(messages = [], tools = []) {
     for (const name of ["request", "inquiry", "search_terms", "query", "input"]) {
       if (schema.properties?.[name] || (schema.required || []).includes(name)) args[name] ??= request;
     }
-    return {
-      content: "",
-      toolCalls: [{
-        id: `call_${next.name}`,
-        type: "function",
-        function: { name: next.name, arguments: JSON.stringify(args) },
-      }],
-      finishReason: "tool_calls",
-      usage: null,
-      model: "neuro-san-mock-browser",
-    };
+    return mockToolCall(next, args);
   }
   const results = messages.filter((m) => m?.role === "tool").map((m) => String(m.content || ""));
   const content = results.length
     ? `(mock summary) Based on the tools I consulted: ${results.join(" ").slice(0, 1200)}`
     : "(mock) I have no grounded tool output to summarize for this request.";
-  return { content, toolCalls: [], finishReason: "stop", usage: null, model: "neuro-san-mock-browser" };
+  return mockFinal(content);
 }
 
 //
