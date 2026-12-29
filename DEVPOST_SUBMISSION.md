@@ -25,6 +25,7 @@ The Open Agentic Web MVP specification lets agents discover, run in the browser,
 4. **Human-in-the-Loop EIP-3009 Payment Intents (2-Agent Network):**
    - `tollgate_concierge` (front agent) answers catalog questions, inspects challenges, verifies receipts, updates spend caps, and stages plans.
    - `payment_auditor` (specialist agent) isolates the `irreversible` `approve_payment_plan` action, verifying policy compliance before opening a custom browser confirmation dialog showing items, total USDC, recipients, network, and remaining budget. Approving emits an **unsigned EIP-712 `TransferWithAuthorization` (EIP-3009)** payload ready for external wallet signing — never touching private keys or moving funds.
+   - The public deployment opens in a clearly labeled **zero-key deterministic browser demo**, so judges can test the complete two-agent flow immediately; adding a visitor's own supported provider key upgrades the same network to real BYOK inference without any backend.
 5. **Cross-Site Agent Bridge:** Shares `get_workbench_state`, `inspect_x402_challenge`, and `verify_base_usdc_receipt` via `bridge/action-bridge.html` (`callerOrigins: ["*"]`), allowing any other Open Agentic Website to call Tollgate402 to validate an x402 header or verify a Base USDC receipt.
 
 ### Reusable Community Tools Shared
@@ -33,7 +34,8 @@ The Open Agentic Web MVP specification lets agents discover, run in the browser,
 
 ### How We Built It & Conformance Verification
 - Built with pure standard web technologies (HTML5, CSS3, ES Modules, JSON, Neuro SAN HOCON) and the Open Agentic Web browser runtime (`runtime/`).
-- Passed all unit/integration tests (`node --test "tests/*.test.mjs"` — 9/9 passing), `build_network.mjs --check`, `check_partner.mjs`, and the official Stage 1 conformance checker (`conformance/check_site.mjs` — **PASS** across all file checks and headless Chrome multi-agent page checks).
+- Passed all unit/integration tests (`node --test "tests/*.test.mjs"` — 15/15 passing), `build_network.mjs --check`, `check_partner.mjs`, and the official Stage 1 conformance checker (`conformance/check_site.mjs` — **PASS** across all file checks and headless Chrome multi-agent page checks).
+- The zero-key browser demo was also verified end-to-end in Chromium: catalog answer, multi-service staging, two-agent delegation, human confirmation dialog, and unsigned EIP-3009 intent generation.
 
 ---
 
@@ -44,7 +46,7 @@ The Open Agentic Web MVP specification lets agents discover, run in the browser,
 - **0:00–0:20 (Hook & Problem):** "Hi, I'm Thomas. The Open Agentic Web lets browser agents discover and collaborate across open websites — but once agents start paying each other for APIs via HTTP 402, how do users stay in control of spend and verify on-chain settlement? That's why I built **Tollgate402**, a 100% static Open Agentic Website for x402 commerce on Base USDC."
 - **0:20–0:50 (Live Catalog, Guardrails & Inspector):** *(Show browser on Tollgate402)* "Every tool works directly on the page and through the embedded two-agent network. Here's our x402 service catalog priced in Base USDC. Let's click *Inspect 402* on Base USDC Receipt Verify — it decodes the canonical x402 v2 base64 `PAYMENT-REQUIRED` header, checks the Base USDC contract address, recipient, and timeout."
 - **0:50–1:15 (On-Chain Base Receipt Verifier):** *(Scroll to Base USDC Verifier)* "Below, any user or agent can paste a real Base Mainnet transaction hash to verify ERC-20 USDC Transfer logs and confirmations directly over public Base JSON-RPC — zero backend, zero API keys."
-- **1:15–1:45 (Multi-Agent Network & Confirmation Dialog):** *(Scroll to Ask Tollgate402, with your BYOK key configured in AI model settings)* "Down here is our two-agent Neuro SAN network running in the browser on your own LLM key. I'll ask `tollgate_concierge` to stage two services and issue an EIP-3009 payment intent. Notice it delegates the irreversible action to `payment_auditor`, which checks my USDC spend caps and opens a clear browser confirmation dialog before generating an unsigned EIP-712 `TransferWithAuthorization` payload — never touching private keys."
+- **1:15–1:45 (Multi-Agent Network & Confirmation Dialog):** *(Scroll to Ask Tollgate402; the public demo works immediately in clearly labeled zero-key mock mode, or configure a BYOK key first for live-model inference)* "Down here is our two-agent Neuro SAN network running entirely in the browser. I'll ask `tollgate_concierge` to stage two services and issue an EIP-3009 payment intent. Notice it delegates the irreversible action to `payment_auditor`, which checks my USDC spend caps and opens a clear browser confirmation dialog before generating an unsigned EIP-712 `TransferWithAuthorization` payload — never touching private keys."
 - **1:45–1:58 (Community Reuse & Close):** "Other agentic websites can also call Tollgate402 via its cross-site action bridge, and developers can reuse our zero-dependency `lib/x402-core.js` library and `x402-lint` CLI under the MIT license. Thanks for watching!"
 
 ---
@@ -54,7 +56,8 @@ The Open Agentic Web MVP specification lets agents discover, run in the browser,
 1. **Public GitHub repo:** https://github.com/Thpow/tollgate402
 2. **Live public HTTPS static site:** https://thpow.github.io/tollgate402/
 3. **Official Stage 1 conformance:** **PASS** against the live GitHub Pages URL, including all required published-file checks and the headless-Chrome multi-agent page checks. The optional real-model probe was skipped only because no Otari key was supplied to the checker.
-4. **Unit/integration tests:** `node --test tests/*.test.mjs` passes 9/9.
+4. **Unit/integration tests:** `node --test tests/*.test.mjs` passes 15/15.
+5. **Zero-key judge flow:** the live site opens in deterministic browser mock mode, so the complete multi-agent workflow can be tested without an API key; BYOK upgrades it to real model inference.
 
 ## Exact Remaining Manual Steps for Thomas
 
