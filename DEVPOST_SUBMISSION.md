@@ -49,15 +49,18 @@ The Open Agentic Web MVP specification lets agents discover, run in the browser,
 
 ---
 
+## Deployment Status — Completed 2026-12-29
+
+1. **Public GitHub repo:** https://github.com/Thpow/tollgate402
+2. **Live public HTTPS static site:** https://thpow.github.io/tollgate402/
+3. **Official Stage 1 conformance:** **PASS** against the live GitHub Pages URL, including all required published-file checks and the headless-Chrome multi-agent page checks. The optional real-model probe was skipped only because no Otari key was supplied to the checker.
+4. **Unit/integration tests:** `node --test tests/*.test.mjs` passes 9/9.
+
 ## Exact Remaining Manual Steps for Thomas
 
-1. **Create a public GitHub repo** (e.g. `Thpow/tollgate402`) and push `/home/ubuntu/repos/tollgate402` (not pushed automatically per your instructions).
-2. **Deploy as a free public HTTPS static site** (Cloudflare Pages, Netlify, or Vercel — `_headers` and `vercel.json` are already configured for `Access-Control-Allow-Origin: *`).
-3. **Run the official Stage 1 conformance check against your live HTTPS URL** (ideally with an Otari or OpenRouter key to verify `P2` real-model turn too):
-   ```bash
-   CONFORMANCE_OTARI_API_KEY=<your-otari-key> node conformance/check_site.mjs https://<your-live-url>/
-   ```
-4. **Record & upload a <2-minute YouTube video** (public visibility, your own voice, following the script above).
-5. **Submit on Devpost** at https://cognizant-agenticweb.devpost.com/ **before January 11, 2027 at 16:00 UTC**:
-   - Paste live HTTPS URL, GitHub repo URL, YouTube link, description from above, and upload `screenshots/01-workbench-catalog-plan.png`, `screenshots/02-inspector-verifier.png`, and `screenshots/03-agent-assistant.png`.
+1. **Record & upload a <2-minute YouTube video** (public visibility, your own voice, following the script above).
+2. **Submit on Devpost** at https://cognizant-agenticweb.devpost.com/ **before January 11, 2027 at 16:00 UTC**:
+   - Live URL: `https://thpow.github.io/tollgate402/`
+   - GitHub repo: `https://github.com/Thpow/tollgate402`
+   - YouTube link, description from above, and screenshots `screenshots/01-workbench-catalog-plan.png`, `screenshots/02-inspector-verifier.png`, and `screenshots/03-agent-assistant.png`.
    - If using Mozilla Otari, include your Otari account email and a 1–2 sentence feedback note.
