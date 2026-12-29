@@ -134,6 +134,12 @@ function tollgateMockCompletion(messages, called, available, request) {
     return mockToolCall(byName.get("payment_auditor"), { request });
   }
 
+  const delegation = mockToolData(messages, "payment_auditor");
+  if (delegation) {
+    const childText = typeof delegation.text === "string" ? delegation.text : typeof delegation.content === "string" ? delegation.content : "";
+    if (childText) return mockFinal(childText.startsWith("(mock)") ? childText : `(mock) ${childText}`);
+  }
+
   const inspection = mockToolData(messages, "website_inspect_x402_challenge");
   if (inspection) {
     return mockFinal(inspection.ok === false

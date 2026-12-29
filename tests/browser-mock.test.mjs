@@ -65,6 +65,18 @@ test("browser mock parses session and per-call dollar caps without eating EIP-30
   assert.deepEqual(JSON.parse(call.arguments), { maxPerCallUsdc: 0.05, maxSessionUsdc: 0.5 });
 });
 
+test("browser mock relays the payment auditor result instead of falling back to catalog state", () => {
+  const question = "Issue an EIP-3009 payment intent labeled Morning checks.";
+  const delegation = {
+    role: "tool",
+    name: "payment_auditor",
+    content: JSON.stringify({ text: "(mock) Payment intent TG402-0001 is ready as unsigned EIP-3009 typed data." }),
+  };
+  const result = browserMockCompletion([{ role: "user", content: question }, stateMessage(), delegation], frontTools);
+  assert.equal(result.toolCalls.length, 0);
+  assert.match(result.content, /TG402-0001/);
+});
+
 test("browser mock auditor uses exact plan version total and label", () => {
   const question = "Issue an EIP-3009 payment intent labeled Morning checks.";
   const state = stateMessage({
