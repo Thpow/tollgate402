@@ -68,3 +68,7 @@ Verified **PASS** against the official `cognizant-ai-labs/agentic-web` Stage 1 c
 ## License
 
 MIT License (see `LICENSE`). Bundled `runtime/` remains Apache License 2.0 per upstream `runtime/LICENSE.txt`.
+
+## Author
+
+Maintained by [Thomas Powell](https://thomaspowell.dev/) — artificial intelligence engineer at SAS. [Thomas Powell on LinkedIn](https://www.linkedin.com/in/twpow/) · [Project appendix](https://thomaspowell.dev/projects/#x402)
